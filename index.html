@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1526">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Diário Escolar">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png?v=3">
+    <link rel="manifest" href="./manifest.webmanifest?v=3">
+    <title>Diário Escolar · New Code</title>
+    <script>
+        try {
+            const preference = localStorage.getItem('theme');
+            const dark = preference ? preference === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.classList.toggle('dark', dark);
+            if (dark) document.querySelector('meta[name="theme-color"]').content = '#0d1119';
+        } catch {}
+    </script>
+    <script src="./tailwind.js"></script>
+    <script>
+        const neutral = {
+            50: '#f5f7fa', 100: '#edf1f6', 200: '#dce3ed', 300: '#c6d1e0', 400: '#a3b1c5',
+            500: '#53637b', 600: '#45536a', 700: '#354358', 800: '#212d40', 900: '#151e2e', 950: '#0d1119'
+        };
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gray: neutral,
+                        slate: neutral,
+                        blue: {
+                            50: '#eff8ff', 100: '#e0f1ff', 200: '#badaf5', 300: '#90d2fa', 400: '#69bff6',
+                            500: '#2478cf', 600: '#165dbc', 700: '#124991'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="./diario.css?v=3">
+</head>
+<body class="antialiased">
+    <div id="login-screen">
+        <div class="login-layout">
+            <div class="login-brand">
+                <div class="login-signature">
+                    <img src="./icon-192.png?v=3" width="44" height="44" class="brand-icon" alt="">
+                    <span>New Code</span>
+                </div>
+                <div class="login-copy">
+                    <h1>Diário<br><span>Escolar</span></h1>
+                    <p>Organize turmas, aulas e presenças em um só lugar.</p>
+                </div>
+                <img class="brand-watermark" src="./marca-new-code.png" width="384" height="416" alt="" aria-hidden="true">
+            </div>
+            <div class="login-panel">
+                <div class="login-fields">
+                    <h2>Acesse seu diário</h2>
+                    <p>Entre com sua conta para continuar.</p>
+                    <form id="login-form" class="login-form" novalidate>
+                        <div>
+                            <label for="login-email">E-mail</label>
+                            <input type="email" id="login-email" name="email" class="app-input" autocomplete="username" placeholder="seu@email.com" required>
+                        </div>
+                        <div>
+                            <label for="login-senha">Senha</label>
+                            <input type="password" id="login-senha" name="password" class="app-input" autocomplete="current-password" placeholder="••••••••" required>
+                        </div>
+                        <button id="btn-login" type="submit" class="app-btn w-full" disabled>
+                            <span id="login-button-label">Entrar</span>
+                            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+                        </button>
+                    </form>
+                    <p id="login-erro" class="hidden rounded-lg" role="alert"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Principal -->
+    <div id="app-screen" class="hidden min-h-screen">
+        
+        <header class="app-header">
+            <div class="app-header-inner">
+                <div class="header-brand">
+                    <img src="./icon-192.png?v=3" width="44" height="44" class="brand-icon" alt="">
+                    <div>
+                        <small>New Code</small>
+                        <h1>Diário Escolar</h1>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <p id="user-name-display"></p>
+                    <div id="status-nuvem" class="hidden" title="Sincronizado com a nuvem" aria-label="Sincronizado com a nuvem" role="status">
+                        <svg class="w-5 h-5 text-green-600 dark:text-green-400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 17a4 4 0 1 1 .3-8 6 6 0 0 1 11.5.8 3.7 3.7 0 0 1 .2 7.2H6Z"/><path d="m10 14 1.5 1.5 3-3"/></svg>
+                    </div>
+                    <button type="button" id="theme-toggle" aria-label="Tema escuro" aria-pressed="false" onclick="window.toggleTheme()" class="header-action">
+                        <svg class="w-5 h-5 theme-moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 15a8.5 8.5 0 1 1-11-11 8.5 8.5 0 0 0 11 11Z"/></svg>
+                        <svg class="w-5 h-5 theme-sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+                    </button>
+                    <button type="button" aria-label="Sair da conta" onclick="window.logout()" class="header-action">
+                        <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-4 4-4-4-4m-5 4h9"/></svg>
+                    </button>
+                </div>
+                <nav aria-label="Seções do diário" class="app-nav">
+                    <button type="button" id="tab-diario" aria-current="page" aria-controls="view-diario" onclick="window.changeTab('diario')"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg> Diário</button>
+                    <button type="button" id="tab-projetos" aria-controls="view-projetos" onclick="window.changeTab('projetos')"><svg class="" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg> Projetos</button>
+                    <button type="button" id="tab-cadastros" aria-controls="view-cadastros" onclick="window.changeTab('cadastros')"><svg class="" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.9m-2-11a4 4 0 0 1 0 7.8"/><circle cx="10" cy="8" r="4"/></svg> Cadastros</button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="app-main">
+            
+            <!-- Aba Diário -->
+            <div id="view-diario" class="fade-in space-y-6">
+                <section class="section-intro">
+                    <div>
+                        <h2>Diário de aulas</h2>
+                        <p>Registre suas aulas e acompanhe a frequência da turma.</p>
+                    </div>
+                    <div class="section-symbol" aria-hidden="true"><svg class="" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg></div>
+                </section>
+                
+                <!-- Filtros Diário -->
+                <div class="filter-card bg-white dark:bg-slate-800 p-5 border border-gray-200 dark:border-slate-700 flex flex-col md:flex-row gap-4 items-end">
+                    <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="field-label" for="select-escola-diario">Unidade / Escola</label>
+                            <select id="select-escola-diario" onchange="window.atualizarSelectTurmasDiario()" class="app-input !py-3">
+                                <option value="">Selecionar Escola...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="select-turma-diario">Selecionar Turma</label>
+                            <select id="select-turma-diario" onchange="window.renderPlanilha()" class="app-input !py-3">
+                                <option value="">Selecionar Turma...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="input-mes-diario">Mês Letivo</label>
+                            <input type="month" id="input-mes-diario" onchange="window.mudarMesDiario()" class="app-input !py-3">
+                        </div>
+                    </div>
+                    <button onclick="window.abrirModalNovaAula()" class="app-btn w-full md:w-auto shrink-0 !py-3 !px-6">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Nova Aula
+                    </button>
+                </div>
+
+                <!-- Planilha Container -->
+                <div id="planilha-container" class="bg-white dark:bg-slate-800 p-3 md:p-6 rounded-2xl border border-gray-200 dark:border-slate-700">
+                    <div class="empty-state">
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg>
+                            <strong>Nenhuma turma selecionada</strong>
+                            <p>Escolha uma escola e uma turma para ver a chamada.</p>
+                        </div>
+                </div>
+
+            </div>
+
+            <!-- Aba Projetos (Links) -->
+            <div id="view-projetos" class="hidden fade-in space-y-6">
+                <section class="section-intro">
+                    <div>
+                        <h2>Projetos</h2>
+                        <p>Reúna os links e materiais de aula de cada turma.</p>
+                    </div>
+                    <div class="section-symbol" aria-hidden="true"><svg class="" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg></div>
+                </section>
+                
+                <div class="filter-card bg-white dark:bg-slate-800 p-5 border border-gray-200 dark:border-slate-700 flex flex-col md:flex-row gap-4 items-end">
+                    <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="field-label" for="escola-projeto">Unidade / Escola</label>
+                            <select id="escola-projeto" onchange="window.atualizarSelectTurmasProjeto()" class="app-input !py-3">
+                                <option value="">Selecionar Escola...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="turma-projeto">Selecionar Turma</label>
+                            <select id="turma-projeto" onchange="window.renderProjetos()" class="app-input !py-3">
+                                <option value="">Selecionar Turma...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2 w-full md:w-auto shrink-0">
+                        <button onclick="window.abrirModalLink()" class="app-btn !py-3 !px-6 text-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                            Adicionar Link
+                        </button>
+                        <button onclick="window.abrirModalImportar()" class="app-btn secondary !py-3 !px-6 text-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            Importar Vários
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm">
+                    <h3 class="text-lg font-black mb-6 flex items-center gap-2 text-gray-900 dark:text-white">
+                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Materiais da Turma
+                    </h3>
+                    <div id="lista-projetos" class="space-y-8">
+                        <div class="empty-state empty-state--compact">
+                            <svg class="" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
+                            <strong>Nenhuma turma selecionada</strong>
+                            <p>Escolha uma escola e uma turma para ver os materiais.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba Cadastros -->
+            <div id="view-cadastros" class="hidden fade-in space-y-6">
+                <section class="section-intro">
+                    <div>
+                        <h2>Cadastros</h2>
+                        <p>Gerencie escolas, matérias, turmas e alunos.</p>
+                    </div>
+                    <div class="section-symbol" aria-hidden="true"><svg class="" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.9m-2-11a4 4 0 0 1 0 7.8"/><circle cx="10" cy="8" r="4"/></svg></div>
+                </section>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- Escolas -->
+                    <div class="form-card bg-white dark:bg-slate-800 p-6 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col h-[400px]" data-accent="cyan">
+                        <h3 class="text-lg font-black mb-4 text-gray-900 dark:text-white">Unidades / Escolas</h3>
+                        <div class="flex gap-2 mb-4">
+                            <input type="text" id="nome-escola" class="app-input !py-3" placeholder="Nome da instituição">
+                            <button id="btn-add-escola" onclick="window.addEscola()" class="app-btn !py-3 !px-4 aspect-square">+</button>
+                        </div>
+                        <div id="lista-escolas" class="flex-1 overflow-y-auto space-y-2 pr-2"></div>
+                    </div>
+
+                    <!-- Matérias -->
+                    <div class="form-card bg-white dark:bg-slate-800 p-6 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col h-[400px]" data-accent="orange">
+                        <h3 class="text-lg font-black mb-4 text-gray-900 dark:text-white">Cursos / Matérias</h3>
+                        <div class="flex gap-2 mb-4">
+                            <input type="text" id="nome-materia" class="app-input !py-3" placeholder="Ex: Games, Maker...">
+                            <button id="btn-add-materia" onclick="window.addMateria()" class="app-btn !py-3 !px-4 aspect-square">+</button>
+                        </div>
+                        <div id="lista-materias" class="flex-1 overflow-y-auto space-y-2 pr-2"></div>
+                    </div>
+
+                    <!-- Turmas -->
+                    <div class="form-card bg-white dark:bg-slate-800 p-6 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col h-[500px]" data-accent="pink">
+                        <h3 class="text-lg font-black mb-4 text-gray-900 dark:text-white">Cadastro de Turmas</h3>
+                        <div class="space-y-3 mb-4">
+                            <select id="escola-turma" class="app-input !py-3">
+                                <option value="">Selecionar Escola...</option>
+                            </select>
+                            <select id="materia-turma" class="app-input !py-3">
+                                <option value="">Selecionar Curso...</option>
+                            </select>
+                            <div class="flex gap-2">
+                                <input type="text" id="nome-turma" class="app-input !py-3" placeholder="Ex: 5º Ano A - Manhã">
+                                <button id="btn-add-turma" onclick="window.addTurma()" class="app-btn !py-3 !px-4 aspect-square">+</button>
+                            </div>
+                        </div>
+                        <div id="lista-turmas" class="flex-1 overflow-y-auto space-y-2 pr-2 border-t border-gray-100 dark:border-slate-700 pt-4"></div>
+                    </div>
+
+                    <!-- Alunos -->
+                    <div class="form-card bg-white dark:bg-slate-800 p-6 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col h-[500px]" data-accent="">
+                        <h3 class="text-lg font-black mb-4 text-gray-900 dark:text-white">Cadastro de Alunos</h3>
+                        <div class="space-y-3 mb-4">
+                            <select id="escola-aluno" onchange="window.atualizarSelectTurmasAluno()" class="app-input !py-3">
+                                <option value="">Selecionar Escola...</option>
+                            </select>
+                            <select id="turma-aluno" onchange="window.renderCadastros()" class="app-input !py-3">
+                                <option value="">Selecionar Turma...</option>
+                            </select>
+                            <div class="flex gap-2">
+                                <input type="text" id="nome-aluno" class="app-input !py-3" placeholder="Nome completo do aluno">
+                                <button id="btn-add-aluno" onclick="window.addAluno()" class="app-btn !py-3 !px-4 aspect-square">+</button>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-gray-600 dark:text-gray-300">
+                                <input type="checkbox" id="aula-demo-aluno" class="w-4 h-4 accent-blue-400">
+                                Aula demo <span class="aluno-demo-nome">(nome em azul)</span>
+                            </label>
+                        </div>
+                        <div id="lista-alunos" class="flex-1 overflow-y-auto space-y-2 pr-2 border-t border-gray-100 dark:border-slate-700 pt-4"></div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modais -->
+    <div id="modal-aula" class="modal hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-gray-200 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modal-aula-titulo" class="text-xl font-black text-gray-900 dark:text-white">Nova Aula</h3>
+                <button onclick="window.fecharModalAula()" class="text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-slate-900 p-2 rounded-full transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <input type="hidden" id="modal-aula-id">
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Data Letiva</label>
+                    <input type="date" id="modal-data" class="app-input">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Conteúdo (Opcional)</label>
+                    <input type="text" id="modal-conteudo" class="app-input" placeholder="Tema da aula...">
+                </div>
+            </div>
+            <div class="mt-8 flex flex-col gap-3">
+                <button id="btn-salvar-aula" onclick="window.salvarAula()" class="app-btn w-full">Salvar Registro</button>
+                <button id="btn-excluir-aula" onclick="window.excluirAula()" class="hidden w-full py-3 text-sm font-bold text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors">Excluir esta aula</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Adicionar/Editar Link -->
+    <div id="modal-link" class="modal hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-gray-200 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modal-link-titulo" class="text-xl font-black text-gray-900 dark:text-white">Adicionar Link</h3>
+                <button onclick="window.fecharModalLink()" class="text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-slate-900 p-2 rounded-full transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <input type="hidden" id="modal-link-id">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Matéria / Software</label>
+                    <input type="text" id="modal-link-materia" class="app-input !py-3" placeholder="Ex: Scratch Jr, Construct 3..." list="datalist-materias-link">
+                    <datalist id="datalist-materias-link"></datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Nome do Conteúdo</label>
+                    <input type="text" id="modal-link-nome" class="app-input !py-3" placeholder="Ex: Jogo do Labirinto">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Link do Arquivo</label>
+                    <input type="url" id="modal-link-url" class="app-input !py-3 text-blue-500 font-mono text-sm" placeholder="https://drive.google.com/...">
+                </div>
+            </div>
+            <div class="mt-6 flex flex-col gap-3">
+                <button onclick="window.salvarLink()" class="app-btn w-full">Salvar Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Importar Vários Links -->
+    <div id="modal-importar" class="modal hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl border border-gray-200 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-black text-gray-900 dark:text-white">Importar Vários Links</h3>
+                <button onclick="window.fecharModalImportar()" class="text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-slate-900 p-2 rounded-full transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <p class="text-sm text-gray-500 dark:text-slate-400 mb-4">Cole abaixo os seus links (um por linha). Todos serão adicionados com a matéria escolhida.</p>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Matéria / Software para todos</label>
+                    <input type="text" id="modal-importar-materia" class="app-input !py-3" placeholder="Ex: Scratch Jr, Construct 3..." list="datalist-materias-link">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Lista de Links</label>
+                    <textarea id="modal-importar-links" class="app-input font-mono text-xs p-3 h-40 resize-none leading-relaxed text-blue-500" placeholder="https://link1.com&#10;https://link2.com&#10;https://link3.com"></textarea>
+                </div>
+            </div>
+            <div class="mt-6 flex gap-3">
+                <button onclick="window.fecharModalImportar()" class="app-btn secondary w-full">Cancelar</button>
+                <button onclick="window.salvarImportacao()" class="app-btn w-full">Importar Tudo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Aluno/Turma -->
+    <div id="modal-editar-cadastro" class="modal hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in" role="dialog" aria-modal="true" aria-labelledby="modal-editar-cadastro-titulo">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-gray-200 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <p class="text-xs font-black uppercase tracking-[.16em] text-blue-600 dark:text-blue-400 mb-1">Gestão de dados</p>
+                    <h3 id="modal-editar-cadastro-titulo" class="text-xl font-black text-gray-900 dark:text-white">Editar cadastro</h3>
+                </div>
+                <button type="button" onclick="window.fecharModalEdicaoCadastro()" class="text-gray-400 hover:text-gray-900 dark:hover:text-white bg-gray-100 dark:bg-slate-900 p-2 rounded-full transition-colors" aria-label="Fechar edição">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <input type="hidden" id="modal-editar-cadastro-tipo">
+            <input type="hidden" id="modal-editar-cadastro-id">
+            <div>
+                <label id="modal-editar-cadastro-label" for="modal-editar-cadastro-nome" class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Novo nome</label>
+                <input type="text" id="modal-editar-cadastro-nome" class="app-input" autocomplete="off">
+            </div>
+            <label id="modal-editar-cadastro-demo-container" class="hidden mt-4 flex items-center gap-2 cursor-pointer select-none text-sm font-bold text-gray-700 dark:text-gray-200">
+                <input type="checkbox" id="modal-editar-cadastro-demo" class="w-4 h-4 accent-blue-400">
+                Aula demo <span class="aluno-demo-nome">(nome em azul)</span>
+            </label>
+            <div class="mt-7 flex gap-3">
+                <button type="button" onclick="window.fecharModalEdicaoCadastro()" class="w-full py-3 px-4 text-sm font-black text-gray-700 dark:text-gray-200 bg-gray-100 hover:bg-gray-200 dark:bg-slate-900 dark:hover:bg-slate-700 rounded-xl transition-colors">Cancelar</button>
+                <button type="button" id="btn-salvar-edicao-cadastro" onclick="window.salvarEdicaoCadastro()" class="app-btn w-full !py-3">Salvar alteração</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-y-20 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <div id="toast-content" class="bg-gray-900 text-white px-6 py-3 rounded-xl font-bold shadow-xl border border-gray-700 flex items-center gap-3 text-sm">
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase Config and Initialization
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDUYpc-GItAeunBFFvaz6ByaFnJ7yxYji0",
+            authDomain: "diario-newcode.firebaseapp.com",
+            projectId: "diario-newcode",
+            storageBucket: "diario-newcode.firebasestorage.app",
+            messagingSenderId: "440225334729",
+            appId: "1:440225334729:web:6e2fc05a88502c3ff69418"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const dbFirestore = getFirestore(app);
+
+        // Estado Local
+        window.dbLocal = {
+            escolas: [],
+            materias: [],
+            turmas: [],
+            alunos: [],
+            aulas: [],
+            presencas: {},
+            projetos: [] // Array para guardar os links
+        };
+        let currentUser = null;
+        let currentMonth = new Date().toISOString().substring(0, 7);
+        let unsubscribeSnapshot = null;
+
+        // Tema
+        const themeToggle = document.getElementById('theme-toggle');
+        themeToggle.setAttribute('aria-pressed', document.documentElement.classList.contains('dark'));
+
+        window.toggleTheme = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            themeToggle.setAttribute('aria-pressed', isDark);
+            document.querySelector('meta[name="theme-color"]').content = isDark ? '#0d1119' : '#0b1526';
+            try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch {}
+        };
+
+        // Toast
+        window.mostrarToast = function(msg, tipo = 'sucesso') {
+            const toast = document.getElementById('toast');
+            const content = document.getElementById('toast-content');
+            
+            content.innerHTML = tipo === 'erro' 
+                ? `<svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> ${msg}`
+                : `<svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> ${msg}`;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        };
+
+        // Firebase Auth e Sincronização
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-screen').classList.remove('hidden');
+                document.getElementById('user-name-display').textContent = user.email;
+                document.getElementById('input-mes-diario').value = currentMonth;
+                
+                iniciarSincronizacao(user.uid);
+            } else {
+                currentUser = null;
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('app-screen').classList.add('hidden');
+                if (unsubscribeSnapshot) unsubscribeSnapshot();
+            }
+        });
+
+        function iniciarSincronizacao(uid) {
+            const docRef = doc(dbFirestore, "diarios", uid);
+            
+            unsubscribeSnapshot = onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const dados = docSnap.data();
+                    window.dbLocal.escolas = dados.escolas || [];
+                    window.dbLocal.materias = dados.materias || [];
+                    window.dbLocal.turmas = dados.turmas || [];
+                    window.dbLocal.alunos = dados.alunos || [];
+                    window.dbLocal.aulas = dados.aulas || [];
+                    window.dbLocal.presencas = dados.presencas || {};
+                    window.dbLocal.projetos = dados.projetos || []; // Carrega projetos
+                    
+                    window.atualizarSelects();
+                    window.renderCadastros();
+                    window.renderPlanilha();
+                    window.renderProjetos();
+                    window.atualizarDatalistMateriasLink();
+                    
+                    document.getElementById('status-nuvem').classList.remove('hidden');
+                } else {
+                    window.salvarDados();
+                }
+            }, (error) => {
+                console.error("Erro no onSnapshot:", error);
+                window.mostrarToast("Erro de sincronização. Reconectando...", "erro");
+                document.getElementById('status-nuvem').classList.add('hidden');
+            });
+        }
+
+        window.salvarDados = async function() {
+            if (!currentUser) return;
+            document.getElementById('status-nuvem').classList.add('hidden');
+            
+            try {
+                const docRef = doc(dbFirestore, "diarios", currentUser.uid);
+                await setDoc(docRef, window.dbLocal);
+            } catch (error) {
+                console.error("Erro ao salvar:", error);
+                window.mostrarToast("A gravação falhou. Sem internet?", "erro");
+            }
+        };
+
+        window.login = async function() {
+            const email = document.getElementById('login-email').value.trim();
+            const senha = document.getElementById('login-senha').value.trim();
+            const btn = document.getElementById('btn-login');
+            const erroEl = document.getElementById('login-erro');
+            
+            if (!email || !senha) {
+                erroEl.textContent = "Preencha todos os campos.";
+                erroEl.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            const label = document.getElementById('login-button-label');
+            label.textContent = "Entrando…";
+            erroEl.classList.add('hidden');
+
+            try {
+                await signInWithEmailAndPassword(auth, email, senha);
+            } catch (error) {
+                erroEl.textContent = "Acesso negado. Verifique as credenciais.";
+                erroEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                label.textContent = "Entrar";
+            }
+        };
+
+        window.logout = function() {
+            signOut(auth);
+        };
+
+        // Navegação de Abas
+        window.changeTab = function(tab) {
+            ['diario', 'projetos', 'cadastros'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).removeAttribute('aria-current');
+            });
+            
+            const viewAtiva = document.getElementById(`view-${tab}`);
+            viewAtiva.classList.remove('hidden', 'fade-in');
+            void viewAtiva.offsetWidth;
+            viewAtiva.classList.add('fade-in');
+            document.getElementById(`tab-${tab}`).setAttribute('aria-current', 'page');
+
+            if(tab === 'cadastros') window.renderCadastros();
+            if(tab === 'diario') window.renderPlanilha();
+            if(tab === 'projetos') window.renderProjetos();
+        };
+
+        // UI Updates e Selects
+        window.atualizarSelects = function() {
+            const preencher = (selectId, dados, placeholder) => {
+                const select = document.getElementById(selectId);
+                if(!select) return;
+                const valorAtual = select.value;
+                select.innerHTML = `<option value="">${placeholder}</option>`;
+                
+                const sortedDados = [...dados].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+                
+                sortedDados.forEach(item => {
+                    select.innerHTML += `<option value="${item.id}">${item.nome}</option>`;
+                });
+                
+                if (sortedDados.find(d => d.id == valorAtual)) {
+                    select.value = valorAtual;
+                }
+            };
+            
+            preencher('escola-turma', window.dbLocal.escolas, 'Selecionar Escola...');
+            preencher('materia-turma', window.dbLocal.materias, 'Selecionar Curso...');
+            preencher('escola-aluno', window.dbLocal.escolas, 'Selecionar Escola...');
+            preencher('select-escola-diario', window.dbLocal.escolas, 'Selecionar Escola...');
+            preencher('escola-projeto', window.dbLocal.escolas, 'Selecionar Escola...');
+            
+            window.atualizarSelectTurmasAluno();
+            window.atualizarSelectTurmasDiario();
+            window.atualizarSelectTurmasProjeto();
+        };
+
+        window.atualizarSelectTurmasAluno = function() {
+            const escolaId = document.getElementById('escola-aluno').value;
+            const select = document.getElementById('turma-aluno');
+            const valorAtual = select.value;
+            
+            select.innerHTML = `<option value="">Selecionar Turma...</option>`;
+            if (escolaId) {
+                const turmas = window.dbLocal.turmas.filter(t => t.escolaId == parseInt(escolaId));
+                const sorted = [...turmas].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+                sorted.forEach(t => select.innerHTML += `<option value="${t.id}">${t.nome}</option>`);
+                if (sorted.find(d => d.id == valorAtual)) select.value = valorAtual;
+            }
+            window.renderCadastros();
+        };
+
+        window.atualizarSelectTurmasDiario = function() {
+            const escolaId = document.getElementById('select-escola-diario').value;
+            const select = document.getElementById('select-turma-diario');
+            const valorAtual = select.value;
+            
+            select.innerHTML = `<option value="">Selecionar Turma...</option>`;
+            if (escolaId) {
+                const turmas = window.dbLocal.turmas.filter(t => t.escolaId == parseInt(escolaId));
+                const sorted = [...turmas].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+                sorted.forEach(t => select.innerHTML += `<option value="${t.id}">${t.nome}</option>`);
+                if (sorted.find(d => d.id == valorAtual)) select.value = valorAtual;
+            }
+            window.renderPlanilha();
+        };
+
+        window.atualizarSelectTurmasProjeto = function() {
+            const escolaId = document.getElementById('escola-projeto').value;
+            const select = document.getElementById('turma-projeto');
+            const valorAtual = select.value;
+            
+            select.innerHTML = `<option value="">Selecionar Turma...</option>`;
+            if (escolaId) {
+                const turmas = window.dbLocal.turmas.filter(t => t.escolaId == parseInt(escolaId));
+                const sorted = [...turmas].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+                sorted.forEach(t => select.innerHTML += `<option value="${t.id}">${t.nome}</option>`);
+                if (sorted.find(d => d.id == valorAtual)) select.value = valorAtual;
+            }
+            window.renderProjetos();
+        };
+
+        // --- Gestão de Dados ---
+        function gerarId() { return Date.now(); }
+
+        window.addEscola = function() {
+            const nome = document.getElementById('nome-escola').value.trim();
+            if(!nome) return;
+            window.dbLocal.escolas.push({ id: gerarId(), nome });
+            document.getElementById('nome-escola').value = '';
+            window.salvarDados();
+            window.mostrarToast('Unidade adicionada.');
+        };
+
+        window.delEscola = function(id) {
+            if(!confirm('Excluir esta escola?')) return;
+            window.dbLocal.escolas = window.dbLocal.escolas.filter(e => e.id !== id);
+            window.dbLocal.turmas = window.dbLocal.turmas.filter(t => t.escolaId !== id);
+            window.salvarDados();
+            window.mostrarToast('Unidade excluída.');
+        };
+
+        window.addMateria = function() {
+            const nome = document.getElementById('nome-materia').value.trim().toUpperCase();
+            if(!nome) return;
+            window.dbLocal.materias.push({ id: gerarId(), nome });
+            document.getElementById('nome-materia').value = '';
+            window.salvarDados();
+            window.mostrarToast('Matéria adicionada.');
+        };
+
+        window.delMateria = function(id) {
+            if(!confirm('Excluir este curso?')) return;
+            window.dbLocal.materias = window.dbLocal.materias.filter(m => m.id !== id);
+            window.salvarDados();
+            window.mostrarToast('Curso excluído.');
+        };
+
+        window.addTurma = function() {
+            const escolaId = document.getElementById('escola-turma').value;
+            const materiaId = document.getElementById('materia-turma').value;
+            const nome = document.getElementById('nome-turma').value.trim().toUpperCase();
+            
+            if(!escolaId || !materiaId || !nome) return window.mostrarToast('Preencha os campos da turma', 'erro');
+            
+            window.dbLocal.turmas.push({ id: gerarId(), escolaId: parseInt(escolaId), materiaId: parseInt(materiaId), nome });
+            document.getElementById('nome-turma').value = '';
+            window.salvarDados();
+            window.mostrarToast('Turma adicionada.');
+        };
+
+        window.delTurma = function(id) {
+            if(!confirm('Excluir esta turma? Alunos nela ficarão sem turma.')) return;
+            window.dbLocal.turmas = window.dbLocal.turmas.filter(t => t.id !== id);
+            window.salvarDados();
+            window.mostrarToast('Turma excluída.');
+        };
+
+        window.addAluno = function() {
+            const turmaId = document.getElementById('turma-aluno').value;
+            const nome = document.getElementById('nome-aluno').value.trim();
+            const aulaDemo = document.getElementById('aula-demo-aluno').checked;
+            
+            if(!turmaId || !nome) return window.mostrarToast('Selecione turma e digite o nome', 'erro');
+            
+            window.dbLocal.alunos.push({ id: gerarId(), turmaId: parseInt(turmaId), nome, aulaDemo });
+            document.getElementById('nome-aluno').value = '';
+            document.getElementById('aula-demo-aluno').checked = false;
+            window.salvarDados();
+            window.mostrarToast('Aluno matriculado.');
+        };
+
+        window.delAluno = function(id) {
+            if(!confirm('Excluir este aluno?')) return;
+            window.dbLocal.alunos = window.dbLocal.alunos.filter(a => a.id !== id);
+            window.salvarDados();
+            window.mostrarToast('Aluno excluído.');
+        };
+
+        window.abrirModalEdicaoCadastro = function(tipo, id) {
+            const configuracao = tipo === 'turma'
+                ? { lista: window.dbLocal.turmas, titulo: 'Editar nome da turma', label: 'Nome da turma' }
+                : { lista: window.dbLocal.alunos, titulo: 'Editar nome do aluno', label: 'Nome do aluno' };
+            const item = configuracao.lista.find(registro => registro.id === id);
+            if (!item) return window.mostrarToast('Cadastro não encontrado.', 'erro');
+
+            document.getElementById('modal-editar-cadastro-tipo').value = tipo;
+            document.getElementById('modal-editar-cadastro-id').value = id;
+            document.getElementById('modal-editar-cadastro-titulo').textContent = configuracao.titulo;
+            document.getElementById('modal-editar-cadastro-label').textContent = configuracao.label;
+            document.getElementById('modal-editar-cadastro-nome').value = item.nome;
+            document.getElementById('modal-editar-cadastro-demo-container').classList.toggle('hidden', tipo !== 'aluno');
+            document.getElementById('modal-editar-cadastro-demo').checked = tipo === 'aluno' && Boolean(item.aulaDemo);
+            document.getElementById('modal-editar-cadastro').classList.remove('hidden');
+
+            requestAnimationFrame(() => {
+                const input = document.getElementById('modal-editar-cadastro-nome');
+                input.focus();
+                input.select();
+            });
+        };
+
+        window.fecharModalEdicaoCadastro = function() {
+            document.getElementById('modal-editar-cadastro').classList.add('hidden');
+        };
+
+        window.salvarEdicaoCadastro = function() {
+            const tipo = document.getElementById('modal-editar-cadastro-tipo').value;
+            const id = parseInt(document.getElementById('modal-editar-cadastro-id').value);
+            let nome = document.getElementById('modal-editar-cadastro-nome').value.trim();
+            if (!nome) return window.mostrarToast('Digite um nome válido.', 'erro');
+
+            const lista = tipo === 'turma' ? window.dbLocal.turmas : window.dbLocal.alunos;
+            const item = lista.find(registro => registro.id === id);
+            if (!item) return window.mostrarToast('Cadastro não encontrado.', 'erro');
+
+            if (tipo === 'turma') nome = nome.toUpperCase();
+            item.nome = nome;
+            if (tipo === 'aluno') item.aulaDemo = document.getElementById('modal-editar-cadastro-demo').checked;
+            window.fecharModalEdicaoCadastro();
+            window.atualizarSelects();
+            window.renderCadastros();
+            window.salvarDados();
+            window.mostrarToast(tipo === 'turma' ? 'Nome da turma atualizado.' : 'Nome do aluno atualizado.');
+        };
+
+        window.renderCadastros = function() {
+            const getNome = (lista, id) => {
+                const item = lista.find(i => i.id === id);
+                return item ? item.nome : 'Desconhecido';
+            };
+
+            const renderLista = (containerId, dados, formatter) => {
+                const container = document.getElementById(containerId);
+                if(!container) return;
+                container.innerHTML = '';
+                if(dados.length === 0) {
+                    container.innerHTML = `<div class="p-4 border border-dashed border-gray-200 dark:border-slate-700 rounded-xl text-center text-xs font-bold text-gray-400 dark:text-slate-500">Sem registros</div>`;
+                    return;
+                }
+                const sorted = [...dados].sort((a,b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+                sorted.forEach(item => container.innerHTML += formatter(item));
+            };
+
+            const renderAguardandoSelecao = (containerId, titulo, descricao) => {
+                const container = document.getElementById(containerId);
+                if(!container) return;
+                container.innerHTML = `<div class="data-empty"><div><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 6h18M6 12h12m-9 6h6"></path></svg><strong>${titulo}</strong><span>${descricao}</span></div></div>`;
+            };
+
+            renderLista('lista-escolas', window.dbLocal.escolas, item => `
+                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-slate-700/50 group">
+                    <span class="font-bold text-sm text-gray-700 dark:text-gray-200 truncate pr-2">${item.nome}</span>
+                    <button onclick="window.delEscola(${item.id})" class="text-gray-400 hover:text-red-500 p-1.5 opacity-0 group-hover:opacity-100 transition-all"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                </div>
+            `);
+
+            renderLista('lista-materias', window.dbLocal.materias, item => `
+                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-slate-700/50 group">
+                    <span class="font-bold text-sm text-gray-700 dark:text-gray-200 truncate pr-2">${item.nome}</span>
+                    <button onclick="window.delMateria(${item.id})" class="text-gray-400 hover:text-red-500 p-1.5 opacity-0 group-hover:opacity-100 transition-all"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                </div>
+            `);
+
+            const turmaEscolaId = document.getElementById('escola-turma').value;
+            if (!turmaEscolaId) {
+                renderAguardandoSelecao('lista-turmas', 'Nenhuma escola selecionada', 'Escolha uma escola acima para visualizar as turmas.');
+            } else {
+                const turmasFiltradas = window.dbLocal.turmas.filter(t => t.escolaId == turmaEscolaId);
+                renderLista('lista-turmas', turmasFiltradas, item => `
+                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-slate-700/50 group">
+                    <div class="truncate pr-2">
+                        <div class="font-bold text-sm text-gray-700 dark:text-gray-200 truncate">${item.nome}</div>
+                        <div class="text-[10px] text-gray-500 dark:text-gray-400 truncate">${getNome(window.dbLocal.escolas, item.escolaId)} • ${getNome(window.dbLocal.materias, item.materiaId)}</div>
+                    </div>
+                    <div class="item-actions">
+                        <button onclick="window.abrirModalEdicaoCadastro('turma', ${item.id})" class="item-action" title="Editar nome da turma" aria-label="Editar nome da turma">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                        </button>
+                        <button onclick="window.delTurma(${item.id})" class="item-action danger" title="Excluir turma" aria-label="Excluir turma">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                `);
+            }
+
+            const alunoTurmaId = document.getElementById('turma-aluno').value;
+            if (!alunoTurmaId) {
+                renderAguardandoSelecao('lista-alunos', 'Nenhuma turma selecionada', 'Selecione uma escola e uma turma para visualizar os alunos.');
+            } else {
+                const alunosFiltrados = window.dbLocal.alunos.filter(a => a.turmaId == alunoTurmaId);
+                renderLista('lista-alunos', alunosFiltrados, item => `
+                <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-slate-900/50 rounded-xl border border-gray-100 dark:border-slate-700/50 group">
+                    <span class="font-bold text-sm ${item.aulaDemo ? 'aluno-demo-nome' : 'text-gray-700 dark:text-gray-200'} truncate pr-2">${item.nome}${item.aulaDemo ? ' <small class="text-[10px] font-semibold whitespace-nowrap">(aluno demo)</small>' : ''}</span>
+                    <div class="item-actions">
+                        <button onclick="window.abrirModalEdicaoCadastro('aluno', ${item.id})" class="item-action" title="Editar nome do aluno" aria-label="Editar nome do aluno">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                        </button>
+                        <button onclick="window.delAluno(${item.id})" class="item-action danger" title="Excluir aluno" aria-label="Excluir aluno">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                `);
+            }
+        };
+
+        // --- Diário de Aulas ---
+        window.mudarMesDiario = function() {
+            currentMonth = document.getElementById('input-mes-diario').value;
+            window.renderPlanilha();
+        };
+
+        window.formatarData = function(dataString) {
+            const [ano, mes, dia] = dataString.split('-');
+            return `${dia}/${mes}/${ano}`;
+        };
+
+        window.abrirModalNovaAula = function() {
+            const turmaId = document.getElementById('select-turma-diario').value;
+            if(!turmaId) return window.mostrarToast('Selecione uma turma primeiro', 'erro');
+            
+            document.getElementById('modal-aula-titulo').textContent = 'Nova Aula';
+            document.getElementById('modal-aula-id').value = '';
+            
+            const hoje = new Date();
+            const hojeStr = hoje.toISOString().split('T')[0];
+            const mesHoje = hojeStr.substring(0, 7);
+            
+            if(currentMonth === mesHoje) {
+                document.getElementById('modal-data').value = hojeStr;
+            } else {
+                document.getElementById('modal-data').value = `${currentMonth}-01`;
+            }
+            
+            document.getElementById('modal-conteudo').value = '';
+            document.getElementById('btn-excluir-aula').classList.add('hidden');
+            
+            document.getElementById('modal-aula').classList.remove('hidden');
+        };
+
+        window.abrirModalEdicaoAula = function(aulaId) {
+            const aula = window.dbLocal.aulas.find(a => a.id === aulaId);
+            if(!aula) return;
+
+            document.getElementById('modal-aula-titulo').textContent = 'Editar Aula';
+            document.getElementById('modal-aula-id').value = aula.id;
+            document.getElementById('modal-data').value = aula.data;
+            document.getElementById('modal-conteudo').value = aula.conteudo || '';
+            document.getElementById('btn-excluir-aula').classList.remove('hidden');
+            
+            document.getElementById('modal-aula').classList.remove('hidden');
+        };
+
+        window.fecharModalAula = function() {
+            document.getElementById('modal-aula').classList.add('hidden');
+        };
+
+        window.salvarAula = function() {
+            const turmaId = document.getElementById('select-turma-diario').value;
+            const id = document.getElementById('modal-aula-id').value;
+            const data = document.getElementById('modal-data').value;
+            const conteudo = document.getElementById('modal-conteudo').value.trim();
+
+            if(!data) return window.mostrarToast('A data é obrigatória', 'erro');
+
+            if (id) {
+                const aula = window.dbLocal.aulas.find(a => a.id == id);
+                if(aula) {
+                    aula.data = data;
+                    aula.conteudo = conteudo;
+                }
+                window.mostrarToast('Aula atualizada.');
+            } else {
+                window.dbLocal.aulas.push({
+                    id: gerarId(),
+                    turmaId: parseInt(turmaId),
+                    data: data,
+                    conteudo: conteudo
+                });
+                window.mostrarToast('Aula registrada.');
+            }
+
+            currentMonth = data.substring(0, 7);
+            document.getElementById('input-mes-diario').value = currentMonth;
+
+            window.salvarDados();
+            window.fecharModalAula();
+            window.renderPlanilha();
+        };
+
+        window.excluirAula = function() {
+            if(!confirm('Tem certeza? Todas as presenças desta aula serão apagadas.')) return;
+            const id = document.getElementById('modal-aula-id').value;
+            
+            window.dbLocal.aulas = window.dbLocal.aulas.filter(a => a.id != id);
+            
+            const chaves = Object.keys(window.dbLocal.presencas);
+            chaves.forEach(chave => {
+                if(chave.startsWith(`${id}_`)) {
+                    delete window.dbLocal.presencas[chave];
+                }
+            });
+
+            window.salvarDados();
+            window.fecharModalAula();
+            window.renderPlanilha();
+            window.mostrarToast('Aula excluída.');
+        };
+
+
+        // Preferência exclusivamente visual e local. Não utiliza Firestore nem dbLocal.
+        function holidayStorageKey() {
+            return 'newcode:feriados:v1:' + (currentUser?.uid || 'local') + ':' + document.getElementById('select-turma-diario').value;
+        }
+        function readHolidays() {
+            try { const value = JSON.parse(localStorage.getItem(holidayStorageKey()) || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; } catch { return {}; }
+        }
+        window.toggleHoliday = function(date) {
+            const dates = readHolidays();
+            if (dates[date]) delete dates[date]; else dates[date] = true;
+            try { localStorage.setItem(holidayStorageKey(), JSON.stringify(dates)); }
+            catch { window.mostrarToast('Não foi possível salvar o feriado neste navegador.', 'erro'); return; }
+            window.renderPlanilha();
+        };
+
+        window.togglePresenca = function(aulaId, alunoId) {
+            const aula = window.dbLocal.aulas.find(a => a.id == aulaId);
+            if (aula && readHolidays()[aula.data]) return;
+            const key = `${aulaId}_${alunoId}`;
+            const atual = window.dbLocal.presencas[key];
+            
+            if (atual === 'P') {
+                window.dbLocal.presencas[key] = 'F';
+            } else if (atual === 'F') {
+                delete window.dbLocal.presencas[key];
+            } else {
+                window.dbLocal.presencas[key] = 'P';
+            }
+            
+            window.salvarDados();
+            window.renderPlanilha();
+        };
+
+        // RENDERIZAÇÃO DA PLANILHA CORRIGIDA (SEM SCROLL)
+        window.renderPlanilha = function() {
+            const container = document.getElementById('planilha-container');
+            const escolaId = document.getElementById('select-escola-diario').value;
+            const turmaId = document.getElementById('select-turma-diario').value;
+
+            if (!escolaId || !turmaId) {
+                container.innerHTML = `<div class="empty-state">
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/></svg>
+                            <strong>Nenhuma turma selecionada</strong>
+                            <p>Escolha uma escola e uma turma para ver a chamada.</p>
+                        </div>`;
+                return;
+            }
+
+            const turma = window.dbLocal.turmas.find(t => t.id == turmaId);
+            const escola = window.dbLocal.escolas.find(e => e.id == escolaId);
+            const materia = window.dbLocal.materias.find(m => m.id == turma.materiaId);
+            const alunos = window.dbLocal.alunos.filter(a => a.turmaId == turmaId).sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+            
+            const holidays = readHolidays();
+            const aulasTurma = window.dbLocal.aulas.filter(a => a.turmaId == turmaId);
+            const aulasMes = aulasTurma.filter(a => a.data.startsWith(currentMonth)).sort((a,b) => a.data.localeCompare(b.data));
+
+            const [ano, mesNum] = currentMonth.split('-');
+            const nomeMes = new Date(ano, parseInt(mesNum)-1).toLocaleString('pt-BR', { month: 'long' });
+
+            let html = `
+                <div class="mb-6 px-1">
+                    <h3 class="month-heading text-2xl font-extrabold text-gray-900 dark:text-white mb-1">${nomeMes} de ${ano}</h3>
+                    <div class="flex flex-wrap gap-2 text-[10px] font-black uppercase tracking-wider text-gray-500 dark:text-slate-400">
+                        <span class="bg-gray-100 dark:bg-slate-900 px-2 py-1 rounded border border-gray-200 dark:border-slate-700">${escola?.nome || ''}</span>
+                        <span class="bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 px-2 py-1 rounded border border-blue-200 dark:border-blue-500/30">${materia?.nome || ''}</span>
+                        <span class="bg-gray-100 dark:bg-slate-900 px-2 py-1 rounded border border-gray-200 dark:border-slate-700">${turma?.nome || ''}</span>
+                    </div>
+                </div>
+            `;
+
+            if (alunos.length === 0) {
+                html += `<div class="p-8 border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl text-center text-gray-500 dark:text-slate-400 font-bold">Nenhum aluno matriculado nesta turma.</div>`;
+                container.innerHTML = html;
+                return;
+            }
+
+            html += '<div class="attendance-legend"><span><b class="legend-p">P</b> Presença</span><span><b class="legend-f">F</b> Falta</span><span><b class="legend-h">H</b> Feriado</span><span>As marcações de feriado ficam neste navegador.</span></div>';
+            // Removido overflow-x-auto e min-w. Adicionado table-fixed e w-full para evitar qualquer quebra.
+            html += `
+                <div class="w-full bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                    <table class="w-full text-left table-fixed">
+                        <thead class="bg-gray-50 dark:bg-slate-900/50 border-b border-gray-200 dark:border-slate-700">
+                            <tr>
+                                <th class="py-3 px-2 font-black text-gray-700 dark:text-gray-300 w-[35%] sm:w-1/3 text-xs sm:text-sm truncate">Aluno</th>
+            `;
+
+            aulasMes.forEach(aula => {
+                const dStr = aula.data + "T12:00:00";
+                const dObj = new Date(dStr);
+                const dia = String(dObj.getDate()).padStart(2, '0');
+                const mes = String(dObj.getMonth() + 1).padStart(2, '0');
+                const mesAbreviado = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][dObj.getMonth()];
+                const sem = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'][dObj.getDay()];
+                
+                html += `<th class="py-2 px-0 text-center border-l border-gray-200 dark:border-slate-700 cursor-pointer hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors" title="${aula.conteudo || 'Sem conteúdo'}">
+                    <button type="button" class="w-full" aria-label="Editar aula de ${dia}/${mes}" onclick="window.abrirModalEdicaoAula(${aula.id})"><div class="date-label font-bold text-gray-700 dark:text-gray-300 text-[9px] sm:text-xs leading-none mb-0.5"><span>${dia}</span><span class="date-month">${mesAbreviado}</span></div>
+                    <div class="text-[8px] sm:text-[10px] text-gray-500 dark:text-gray-400 uppercase">${sem}</div></button><button type="button" class="holiday-toggle" aria-label="${holidays[aula.data] ? 'Desmarcar' : 'Marcar'} feriado em ${dia}/${mes}" aria-pressed="${!!holidays[aula.data]}" onclick="window.toggleHoliday('${aula.data}')">${holidays[aula.data] ? 'H ✓' : '+ H'}</button>
+                </th>`;
+            });
+
+            html += `
+                                <th class="py-2 px-0 text-center font-black text-green-600 dark:text-green-500 border-l border-gray-200 dark:border-slate-700 text-[8px] sm:text-xs">PRES</th>
+                                <th class="py-2 px-0 text-center font-black text-red-600 dark:text-red-500 border-l border-gray-200 dark:border-slate-700 text-[8px] sm:text-xs">FALTA</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-slate-700">
+            `;
+
+            alunos.forEach(aluno => {
+                let faltas = 0;
+                let presencas = 0;
+
+                // No mobile o nome pode ocupar mais de uma linha; datas e totais seguem visíveis.
+                let rowHtml = `<tr class="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <td class="student-name py-2 px-2 font-bold ${aluno.aulaDemo ? 'aluno-demo-nome' : 'text-gray-900 dark:text-white'} text-xs sm:text-sm" title="${aluno.nome}">${aluno.nome}${aluno.aulaDemo ? ' <small class="text-[9px] font-semibold whitespace-nowrap">(aluno demo)</small>' : ''}</td>`;
+
+                aulasMes.forEach(aula => {
+                    const isHoliday = !!holidays[aula.data];
+                    const status = isHoliday ? 'H' : window.dbLocal.presencas[`${aula.id}_${aluno.id}`];
+                    let bgClass = '';
+                    let textClass = '';
+                    
+                    if (status === 'H') {
+                        bgClass = 'holiday-cell'; textClass = '';
+                    } else if (status === 'P') {
+                        bgClass = 'bg-green-100/50 dark:bg-green-500/10 hover:bg-green-200 dark:hover:bg-green-500/20';
+                        textClass = 'text-green-600 dark:text-green-400';
+                        presencas++;
+                    } else if (status === 'F') {
+                        bgClass = 'bg-red-100/50 dark:bg-red-500/10 hover:bg-red-200 dark:hover:bg-red-500/20';
+                        textClass = 'text-red-600 dark:text-red-400';
+                        faltas++;
+                    } else {
+                        bgClass = 'hover:bg-gray-100 dark:hover:bg-slate-700/50';
+                        textClass = 'text-transparent';
+                    }
+
+                    rowHtml += `
+                        <td class="p-0 border-l border-gray-200 dark:border-slate-700 ${bgClass} cursor-pointer transition-colors text-center align-middle">
+                            <button type="button" class="attendance-button ${textClass}" ${isHoliday ? 'disabled' : ''} aria-label="${isHoliday ? 'Feriado' : status === 'P' ? 'Presença. Alterar para falta' : status === 'F' ? 'Falta. Limpar registro' : 'Sem registro. Marcar presença'}" onclick="window.togglePresenca(${aula.id}, ${aluno.id})">${status || '·'}</button>
+                        </td>
+                    `;
+                });
+
+                rowHtml += `
+                        <td class="py-2 px-0 text-center font-black text-green-600 dark:text-green-500 border-l border-gray-200 dark:border-slate-700 bg-green-50/50 dark:bg-green-900/10 text-xs sm:text-sm">${presencas}</td>
+                        <td class="py-2 px-0 text-center font-black text-red-600 dark:text-red-500 border-l border-gray-200 dark:border-slate-700 bg-red-50/50 dark:bg-red-900/10 text-xs sm:text-sm">${faltas}</td>
+                    </tr>
+                `;
+                html += rowHtml;
+            });
+
+            html += `</tbody></table></div>`;
+            container.innerHTML = html;
+        };
+
+        // --- Projetos (Links) ---
+        window.atualizarDatalistMateriasLink = function() {
+            const datalist = document.getElementById('datalist-materias-link');
+            if(!datalist) return;
+            datalist.innerHTML = '';
+            
+            const materiasUnicas = [...new Set((window.dbLocal.projetos || []).map(p => p.materia).filter(m => m))].sort();
+            
+            materiasUnicas.forEach(m => {
+                const option = document.createElement('option');
+                option.value = m;
+                datalist.appendChild(option);
+            });
+        };
+
+        window.abrirModalLink = function(projetoId = null) {
+            const turmaId = document.getElementById('turma-projeto').value;
+            if(!turmaId) return window.mostrarToast('Selecione uma turma primeiro', 'erro');
+            
+            window.atualizarDatalistMateriasLink();
+
+            if (projetoId) {
+                const projeto = window.dbLocal.projetos.find(p => p.id === projetoId);
+                if(projeto) {
+                    document.getElementById('modal-link-titulo').textContent = 'Editar Link';
+                    document.getElementById('modal-link-id').value = projeto.id;
+                    document.getElementById('modal-link-materia').value = projeto.materia || '';
+                    document.getElementById('modal-link-nome').value = projeto.nome;
+                    document.getElementById('modal-link-url').value = projeto.url;
+                }
+            } else {
+                document.getElementById('modal-link-titulo').textContent = 'Adicionar Link';
+                document.getElementById('modal-link-id').value = '';
+                document.getElementById('modal-link-materia').value = '';
+                document.getElementById('modal-link-nome').value = '';
+                document.getElementById('modal-link-url').value = '';
+            }
+            
+            document.getElementById('modal-link').classList.remove('hidden');
+        };
+
+        window.fecharModalLink = function() {
+            document.getElementById('modal-link').classList.add('hidden');
+        };
+
+        window.salvarLink = function() {
+            const turmaId = document.getElementById('turma-projeto').value;
+            const id = document.getElementById('modal-link-id').value;
+            const materia = document.getElementById('modal-link-materia').value.trim().toUpperCase();
+            const nome = document.getElementById('modal-link-nome').value.trim();
+            const url = document.getElementById('modal-link-url').value.trim();
+
+            if(!nome || !url) return window.mostrarToast('Nome e Link são obrigatórios', 'erro');
+            
+            if(!window.dbLocal.projetos) window.dbLocal.projetos = [];
+
+            if (id) {
+                const projeto = window.dbLocal.projetos.find(p => p.id == id);
+                if(projeto) {
+                    projeto.materia = materia;
+                    projeto.nome = nome;
+                    projeto.url = url;
+                }
+                window.mostrarToast('Link atualizado.');
+            } else {
+                const hoje = new Date().toISOString().split('T')[0];
+                window.dbLocal.projetos.push({
+                    id: gerarId(),
+                    turmaId: parseInt(turmaId),
+                    materia: materia,
+                    nome: nome,
+                    url: url,
+                    dataCriacao: hoje
+                });
+                window.mostrarToast('Link adicionado.');
+            }
+
+            window.salvarDados();
+            window.fecharModalLink();
+            window.renderProjetos();
+            window.atualizarDatalistMateriasLink();
+        };
+
+        window.excluirProjeto = function(id) {
+            if(!confirm('Tem certeza que deseja remover este link?')) return;
+            window.dbLocal.projetos = window.dbLocal.projetos.filter(p => p.id !== id);
+            window.salvarDados();
+            window.renderProjetos();
+            window.mostrarToast('Link removido.');
+            window.atualizarDatalistMateriasLink();
+        };
+
+        window.abrirModalImportar = function() {
+            const turmaId = document.getElementById('turma-projeto').value;
+            if(!turmaId) return window.mostrarToast('Selecione uma turma primeiro', 'erro');
+            
+            window.atualizarDatalistMateriasLink();
+            document.getElementById('modal-importar-materia').value = '';
+            document.getElementById('modal-importar-links').value = '';
+            document.getElementById('modal-importar').classList.remove('hidden');
+        };
+
+        window.fecharModalImportar = function() {
+            document.getElementById('modal-importar').classList.add('hidden');
+        };
+
+        window.salvarImportacao = function() {
+            const turmaId = document.getElementById('turma-projeto').value;
+            const materia = document.getElementById('modal-importar-materia').value.trim().toUpperCase();
+            const textoLinks = document.getElementById('modal-importar-links').value.trim();
+
+            if(!textoLinks) return window.mostrarToast('Cole pelo menos um link', 'erro');
+
+            const links = textoLinks.split('\n').map(l => l.trim()).filter(l => l !== '');
+            if(links.length === 0) return window.mostrarToast('Nenhum link válido encontrado', 'erro');
+
+            if(!window.dbLocal.projetos) window.dbLocal.projetos = [];
+            const hoje = new Date().toISOString().split('T')[0];
+
+            let count = 0;
+            links.forEach((url, index) => {
+                window.dbLocal.projetos.push({
+                    id: gerarId() + index,
+                    turmaId: parseInt(turmaId),
+                    materia: materia,
+                    nome: `Material Importado ${index + 1}`,
+                    url: url,
+                    dataCriacao: hoje
+                });
+                count++;
+            });
+
+            window.salvarDados();
+            window.fecharModalImportar();
+            window.renderProjetos();
+            window.atualizarDatalistMateriasLink();
+            window.mostrarToast(`${count} links importados com sucesso!`);
+        };
+
+        window.renderProjetos = function() {
+            const container = document.getElementById('lista-projetos');
+            const escolaId = document.getElementById('escola-projeto').value;
+            const turmaId = document.getElementById('turma-projeto').value;
+
+            if (!escolaId || !turmaId) {
+                container.innerHTML = `<div class="empty-state empty-state--compact">
+                            <svg class="" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
+                            <strong>Nenhuma turma selecionada</strong>
+                            <p>Escolha uma escola e uma turma para ver os materiais.</p>
+                        </div>`;
+                return;
+            }
+
+            const projetosTurma = (window.dbLocal.projetos || []).filter(p => p.turmaId == turmaId);
+
+            if (projetosTurma.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-2xl bg-gray-50 dark:bg-slate-900/30">
+                        <svg class="w-12 h-12 text-gray-400 dark:text-slate-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                        <p class="text-gray-500 dark:text-slate-400 font-bold mb-1">Nenhum material adicionado</p>
+                        <p class="text-xs text-gray-400 dark:text-slate-500">Clique em "Adicionar Link" ou "Importar Vários" acima.</p>
+                    </div>`;
+                return;
+            }
+
+            const grupos = {};
+            projetosTurma.forEach(p => {
+                const cat = p.materia || 'GERAL';
+                if(!grupos[cat]) grupos[cat] = [];
+                grupos[cat].push(p);
+            });
+
+            const categoriasOrdenadas = Object.keys(grupos).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+            let html = '';
+
+            categoriasOrdenadas.forEach(categoria => {
+                const projetosOrdenados = grupos[categoria].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+                html += `
+                    <div class="mb-10 last:mb-0">
+                        <div class="flex items-center gap-3 mb-4 pb-2 border-b border-gray-200 dark:border-slate-700">
+                            <h4 class="text-sm font-black text-blue-600 dark:text-blue-400 uppercase tracking-wider">${categoria}</h4>
+                            <span class="text-xs font-bold text-gray-400 dark:text-slate-500">${projetosOrdenados.length} link(s)</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                `;
+
+                projetosOrdenados.forEach(projeto => {
+                    const dataFormatada = projeto.dataCriacao ? window.formatarData(projeto.dataCriacao) : 'Desconhecida';
+                    
+                    html += `
+                        <div class="bg-gray-50 dark:bg-slate-900/60 p-4 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col justify-between group">
+                            <div class="flex gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-lg bg-blue-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200 dark:border-slate-600">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                                </div>
+                                <div class="overflow-hidden">
+                                    <h5 class="font-black text-gray-900 dark:text-white truncate" title="${projeto.nome}">${projeto.nome}</h5>
+                                    <p class="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wide mt-0.5">Adicionado a ${dataFormatada}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-2">
+                                <a href="${projeto.url}" target="_blank" class="flex-1 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-800 dark:text-blue-400 text-xs font-black py-2.5 rounded-lg text-center transition-colors shadow-sm">
+                                    Acessar Link
+                                </a>
+                                <button onclick="window.abrirModalLink(${projeto.id})" class="p-2.5 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 rounded-lg transition-colors" title="Editar">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                </button>
+                                <button onclick="window.excluirProjeto(${projeto.id})" class="p-2.5 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/20 border border-gray-200 dark:border-slate-600 text-gray-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-500/30 rounded-lg transition-colors" title="Excluir">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div></div>`;
+            });
+
+            container.innerHTML = html;
+        };
+
+        // --- Inicialização ---
+        document.getElementById('login-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            window.login();
+        });
+        document.getElementById('btn-login').disabled = false;
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const activeId = document.activeElement.id;
+                
+                const map = {
+                    'nome-escola': 'btn-add-escola',
+                    'nome-materia': 'btn-add-materia',
+                    'nome-turma': 'btn-add-turma',
+                    'nome-aluno': 'btn-add-aluno',
+                    'modal-editar-cadastro-nome': 'btn-salvar-edicao-cadastro',
+                    'modal-data': 'btn-salvar-aula',
+                    'modal-conteudo': 'btn-salvar-aula'
+                };
+                
+                if (map[activeId]) {
+                    e.preventDefault();
+                    const btn = document.getElementById(map[activeId]);
+                    if (btn) btn.click();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
